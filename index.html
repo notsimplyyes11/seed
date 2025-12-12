@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Food Intake Log</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: rgba(255,255,255,0.06);
+      --panel2: rgba(255,255,255,0.09);
+      --text: rgba(255,255,255,0.92);
+      --muted: rgba(255,255,255,0.72);
+      --faint: rgba(255,255,255,0.55);
+      --accent: #7cddc7;
+      --danger: #ff6b6b;
+      --warn: #ffd166;
+      --ok: #54d38a;
+      --shadow: 0 20px 50px rgba(0,0,0,0.45);
+      --radius: 16px;
+      --radius2: 12px;
+      --border: 1px solid rgba(255,255,255,0.12);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      color: var(--text);
+      background:
+        radial-gradient(1000px 600px at 20% 10%, rgba(124, 221, 199, 0.14), transparent 60%),
+        radial-gradient(900px 500px at 85% 25%, rgba(255, 209, 102, 0.12), transparent 60%),
+        radial-gradient(1000px 600px at 60% 95%, rgba(84, 211, 138, 0.10), transparent 55%),
+        linear-gradient(180deg, #050814, var(--bg));
+      padding: 28px 18px 40px;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      display: grid;
+      gap: 6px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      letter-spacing: 0.2px;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+
+    .pillrow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .pill {
+      border: var(--border);
+      background: rgba(0,0,0,0.16);
+      padding: 10px 12px;
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .pill strong { color: var(--text); font-weight: 700; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .grid { grid-template-columns: 1fr; }
+      header { flex-direction: column; align-items: stretch; }
+      .pillrow { justify-content: flex-start; }
+    }
+
+    .card {
+      border: var(--border);
+      background: var(--panel);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card .card-h {
+      padding: 14px 14px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.09);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .card .card-h h2 {
+      margin: 0;
+      font-size: 14px;
+      letter-spacing: 0.2px;
+      color: var(--text);
+    }
+
+    .card .card-h p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .card .card-b {
+      padding: 14px;
+    }
+
+    .form {
+      display: grid;
+      gap: 12px;
+    }
+
+    .row {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .row3 {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    @media (max-width: 520px) {
+      .row, .row3 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.22);
+      color: var(--text);
+      padding: 10px 11px;
+      border-radius: var(--radius2);
+      outline: none;
+    }
+
+    textarea { resize: vertical; min-height: 84px; }
+
+    input::placeholder, textarea::placeholder { color: rgba(255,255,255,0.45); }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: rgba(124, 221, 199, 0.55);
+      box-shadow: 0 0 0 3px rgba(124, 221, 199, 0.10);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 2px;
+    }
+
+    .btnrow { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 650;
+      letter-spacing: 0.2px;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, rgba(124, 221, 199, 0.95), rgba(84, 211, 138, 0.92));
+      border-color: rgba(124, 221, 199, 0.35);
+      color: #061018;
+    }
+
+    button.danger {
+      background: rgba(255, 107, 107, 0.14);
+      border-color: rgba(255, 107, 107, 0.35);
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    button.ghost {
+      background: transparent;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--faint);
+      line-height: 1.4;
+    }
+
+    .toolbar {
+      display: grid;
+      gap: 10px;
+    }
+
+    .toolbar-top {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: 190px 1fr 170px;
+      align-items: end;
+    }
+
+    @media (max-width: 820px) {
+      .toolbar-top { grid-template-columns: 1fr; }
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 620px) {
+      .summary { grid-template-columns: 1fr; }
+    }
+
+    .stat {
+      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--panel2);
+      border-radius: 14px;
+      padding: 12px;
+      display: grid;
+      gap: 6px;
+    }
+
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .table th, .table td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      vertical-align: top;
+      font-size: 13px;
+    }
+
+    .table th {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .nowrap { white-space: nowrap; }
+
+    .muted { color: var(--muted); }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(0,0,0,0.18);
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .tag small { color: var(--muted); font-weight: 650; }
+
+    .inline-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .mini {
+      font-size: 12px;
+      padding: 7px 9px;
+      border-radius: 10px;
+    }
+
+    .mini.primary {
+      color: #061018;
+    }
+
+    .empty {
+      padding: 18px 14px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.55);
+      border: 1px solid rgba(255,255,255,0.14);
+      padding: 10px 12px;
+      border-radius: 12px;
+      color: var(--text);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 140ms ease;
+      font-size: 13px;
+    }
+
+    .toast.show { opacity: 1; }
+
+    footer {
+      margin-top: 14px;
+      color: var(--faint);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    code { font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <h1>Food Intake Log</h1>
+        <p class="subtitle">Quickly log what you eat. Entries are saved in <strong>this browser</strong> via <code>localStorage</code>.</p>
+      </div>
+      <div class="pillrow" aria-label="today summary">
+        <div class="pill"><span>Selected day</span> <strong id="pillDate">—</strong></div>
+        <div class="pill"><span>Entries</span> <strong id="pillCount">0</strong></div>
+        <div class="pill"><span>Calories</span> <strong id="pillCalories">0</strong></div>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="card" aria-label="add or edit entry">
+        <div class="card-h">
+          <div>
+            <h2 id="formTitle">Add entry</h2>
+            <p id="formSubtitle">Log a meal or snack.</p>
+          </div>
+          <span class="tag" id="editTag" style="display:none"><small>Editing</small> <span id="editId" class="muted"></span></span>
+        </div>
+        <div class="card-b">
+          <form id="entryForm" class="form">
+            <div class="row">
+              <label>
+                Date
+                <input id="date" type="date" required />
+              </label>
+              <label>
+                Time
+                <input id="time" type="time" />
+              </label>
+            </div>
+
+            <div class="row">
+              <label>
+                Meal
+                <select id="meal">
+                  <option value="Breakfast">Breakfast</option>
+                  <option value="Lunch">Lunch</option>
+                  <option value="Dinner">Dinner</option>
+                  <option value="Snack" selected>Snack</option>
+                  <option value="Drink">Drink</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+              <label>
+                Food
+                <input id="food" type="text" placeholder="e.g., Greek yogurt" required />
+              </label>
+            </div>
+
+            <div class="row3">
+              <label>
+                Amount
+                <input id="amount" type="number" min="0" step="0.01" placeholder="e.g., 1" />
+              </label>
+              <label>
+                Unit
+                <input id="unit" type="text" placeholder="e.g., cup, g, pcs" />
+              </label>
+              <label>
+                Calories
+                <input id="calories" type="number" min="0" step="1" placeholder="optional" inputmode="numeric" />
+              </label>
+            </div>
+
+            <label>
+              Notes
+              <textarea id="notes" placeholder="optional (brand, recipe, how you felt, etc.)"></textarea>
+            </label>
+
+            <div class="actions">
+              <div class="btnrow">
+                <button class="primary" type="submit" id="saveBtn">Add</button>
+                <button class="ghost" type="button" id="resetBtn">Reset</button>
+              </div>
+              <div class="btnrow">
+                <button class="mini" type="button" id="exportBtn" title="Download your data as CSV">Export CSV</button>
+                <button class="mini danger" type="button" id="clearAllBtn" title="Deletes everything in this browser">Clear all</button>
+              </div>
+            </div>
+
+            <p class="hint">Tip: calories are optional. Totals only include entries with calories filled in.</p>
+          </form>
+        </div>
+      </section>
+
+      <section class="card" aria-label="entries list">
+        <div class="card-h">
+          <div>
+            <h2>Entries</h2>
+            <p>Filter by day, search, and edit or delete.</p>
+          </div>
+          <div class="tag"><small>Storage key</small> <span class="muted">food-log-entries-v1</span></div>
+        </div>
+        <div class="card-b">
+          <div class="toolbar">
+            <div class="toolbar-top">
+              <label>
+                Filter day
+                <input id="filterDate" type="date" />
+              </label>
+              <label>
+                Search
+                <input id="search" type="text" placeholder="food, meal, notes…" />
+              </label>
+              <label>
+                Sort
+                <select id="sort">
+                  <option value="newest" selected>Newest first</option>
+                  <option value="oldest">Oldest first</option>
+                  <option value="calories_desc">Calories (high → low)</option>
+                  <option value="calories_asc">Calories (low → high)</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="summary" aria-label="daily summary">
+              <div class="stat">
+                <div class="k">Entries (filtered)</div>
+                <div class="v" id="sumEntries">0</div>
+              </div>
+              <div class="stat">
+                <div class="k">Calories (filtered)</div>
+                <div class="v" id="sumCalories">0</div>
+              </div>
+              <div class="stat">
+                <div class="k">Last logged</div>
+                <div class="v" id="sumLast">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="overflow:auto; margin-top: 12px; border: 1px solid rgba(255,255,255,0.10); border-radius: 14px;">
+            <table class="table" aria-label="entries table">
+              <thead>
+                <tr>
+                  <th class="nowrap">When</th>
+                  <th>Item</th>
+                  <th class="nowrap">Calories</th>
+                  <th class="nowrap">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+            <div id="empty" class="empty" style="display:none"></div>
+          </div>
+
+          <footer>
+            Data stays on your device. If you clear browser storage, entries will be lost. Use <strong>Export CSV</strong> for backups.
+          </footer>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'food-log-entries-v1';
+
+      /** @type {{id:number, date:string, time?:string, meal:string, food:string, amount?:number, unit?:string, calories?:number, notes?:string, createdAt:string, updatedAt:string}[]} */
+      let entries = [];
+      /** @type {number|null} */
+      let editingId = null;
+
+      const el = {
+        pillDate: document.getElementById('pillDate'),
+        pillCount: document.getElementById('pillCount'),
+        pillCalories: document.getElementById('pillCalories'),
+
+        formTitle: document.getElementById('formTitle'),
+        formSubtitle: document.getElementById('formSubtitle'),
+        editTag: document.getElementById('editTag'),
+        editId: document.getElementById('editId'),
+
+        form: document.getElementById('entryForm'),
+        date: document.getElementById('date'),
+        time: document.getElementById('time'),
+        meal: document.getElementById('meal'),
+        food: document.getElementById('food'),
+        amount: document.getElementById('amount'),
+        unit: document.getElementById('unit'),
+        calories: document.getElementById('calories'),
+        notes: document.getElementById('notes'),
+        saveBtn: document.getElementById('saveBtn'),
+        resetBtn: document.getElementById('resetBtn'),
+        exportBtn: document.getElementById('exportBtn'),
+        clearAllBtn: document.getElementById('clearAllBtn'),
+
+        filterDate: document.getElementById('filterDate'),
+        search: document.getElementById('search'),
+        sort: document.getElementById('sort'),
+
+        sumEntries: document.getElementById('sumEntries'),
+        sumCalories: document.getElementById('sumCalories'),
+        sumLast: document.getElementById('sumLast'),
+
+        tbody: document.getElementById('tbody'),
+        empty: document.getElementById('empty'),
+        toast: document.getElementById('toast'),
+      };
+
+      function pad2(n) { return String(n).padStart(2, '0'); }
+
+      function todayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      }
+
+      function toLocalDateTimeLabel(dateISO, timeHHMM) {
+        if (!dateISO) return '—';
+        if (!timeHHMM) return dateISO;
+        return `${dateISO} ${timeHHMM}`;
+      }
+
+      function safeNumber(value) {
+        if (value === '' || value == null) return undefined;
+        const n = Number(value);
+        return Number.isFinite(n) ? n : undefined;
+      }
+
+      function normalizeText(s) {
+        return (s || '').toLowerCase().trim();
+      }
+
+      function toast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        window.clearTimeout(toast._t);
+        toast._t = window.setTimeout(() => el.toast.classList.remove('show'), 1600);
+      }
+
+      function load() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          entries = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(entries)) entries = [];
+        } catch {
+          entries = [];
+        }
+      }
+
+      function save() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      }
+
+      function setEditing(id) {
+        editingId = id;
+        const isEditing = editingId != null;
+
+        el.formTitle.textContent = isEditing ? 'Edit entry' : 'Add entry';
+        el.formSubtitle.textContent = isEditing ? 'Update the selected log entry.' : 'Log a meal or snack.';
+        el.saveBtn.textContent = isEditing ? 'Save' : 'Add';
+        el.editTag.style.display = isEditing ? 'inline-flex' : 'none';
+        el.editId.textContent = isEditing ? `#${String(id)}` : '';
+      }
+
+      function resetForm(keepDate = true) {
+        const dateVal = el.date.value;
+        el.form.reset();
+        if (keepDate) el.date.value = dateVal || todayISO();
+        el.meal.value = 'Snack';
+        setEditing(null);
+      }
+
+      function upsertEntry(data) {
+        const now = new Date().toISOString();
+        if (editingId != null) {
+          const idx = entries.findIndex(e => e.id === editingId);
+          if (idx !== -1) {
+            entries[idx] = { ...entries[idx], ...data, updatedAt: now };
+            save();
+            toast('Entry updated');
+            setEditing(null);
+            return;
+          }
+        }
+
+        const entry = {
+          id: Date.now(),
+          createdAt: now,
+          updatedAt: now,
+          ...data,
+        };
+        entries.unshift(entry);
+        save();
+        toast('Entry added');
+      }
+
+      function deleteEntry(id) {
+        const before = entries.length;
+        entries = entries.filter(e => e.id !== id);
+        if (entries.length !== before) {
+          save();
+          toast('Entry deleted');
+        }
+      }
+
+      function compareEntries(a, b, mode) {
+        const aKey = `${a.date || ''} ${a.time || ''}`.trim();
+        const bKey = `${b.date || ''} ${b.time || ''}`.trim();
+
+        if (mode === 'oldest') {
+          return aKey.localeCompare(bKey) || (a.id - b.id);
+        }
+        if (mode === 'calories_desc') {
+          return (Number(b.calories || 0) - Number(a.calories || 0)) || bKey.localeCompare(aKey);
+        }
+        if (mode === 'calories_asc') {
+          return (Number(a.calories || 0) - Number(b.calories || 0)) || bKey.localeCompare(aKey);
+        }
+        // newest
+        return bKey.localeCompare(aKey) || (b.id - a.id);
+      }
+
+      function getFiltered() {
+        const day = el.filterDate.value;
+        const q = normalizeText(el.search.value);
+        const sortMode = el.sort.value;
+
+        let list = entries.slice();
+        if (day) list = list.filter(e => e.date === day);
+        if (q) {
+          list = list.filter(e => {
+            const hay = normalizeText(`${e.meal} ${e.food} ${e.unit || ''} ${e.notes || ''}`);
+            return hay.includes(q);
+          });
+        }
+        list.sort((a, b) => compareEntries(a, b, sortMode));
+        return list;
+      }
+
+      function render() {
+        const selectedDay = el.filterDate.value;
+        el.pillDate.textContent = selectedDay || 'All days';
+
+        const list = getFiltered();
+
+        // summary (filtered)
+        const caloriesSum = list.reduce((acc, e) => acc + (Number(e.calories) || 0), 0);
+        el.sumEntries.textContent = String(list.length);
+        el.sumCalories.textContent = String(Math.round(caloriesSum));
+
+        const last = list.reduce((best, e) => {
+          const bestTs = best ? Date.parse(best.updatedAt || best.createdAt || '') : -Infinity;
+          const eTs = Date.parse(e.updatedAt || e.createdAt || '');
+          return eTs > bestTs ? e : best;
+        }, null);
+        el.sumLast.textContent = last
+          ? new Date(last.updatedAt || last.createdAt).toLocaleString()
+          : '—';
+
+        // pills (for selected day only, regardless of search). If no day is selected, show all entries.
+        const dayOnly = selectedDay ? entries.filter(e => e.date === selectedDay) : entries;
+        const dayCalories = dayOnly.reduce((acc, e) => acc + (Number(e.calories) || 0), 0);
+        el.pillCount.textContent = String(dayOnly.length);
+        el.pillCalories.textContent = String(Math.round(dayCalories));
+
+        el.tbody.innerHTML = '';
+
+        if (list.length === 0) {
+          el.empty.style.display = 'block';
+          el.empty.textContent = entries.length === 0
+            ? 'No entries yet. Add your first meal on the left.'
+            : 'No entries match the current filters.';
+          return;
+        }
+
+        el.empty.style.display = 'none';
+
+        for (const entry of list) {
+          const tr = document.createElement('tr');
+
+          const when = document.createElement('td');
+          when.className = 'nowrap';
+          when.innerHTML = `
+            <div class="tag" style="display:inline-flex; margin-bottom: 6px;"><small>${escapeHtml(entry.meal || 'Meal')}</small></div>
+            <div class="muted" style="font-size:12px;">${escapeHtml(toLocalDateTimeLabel(entry.date, entry.time))}</div>
+          `;
+
+          const item = document.createElement('td');
+          const amountStr = (entry.amount != null && entry.amount !== '') ? String(entry.amount) : '';
+          const unitStr = (entry.unit || '').trim();
+          const qty = (amountStr || unitStr) ? ` <span class="muted">(${escapeHtml([amountStr, unitStr].filter(Boolean).join(' '))})</span>` : '';
+          const notes = (entry.notes || '').trim();
+
+          item.innerHTML = `
+            <div style="font-weight:800; letter-spacing:0.1px;">${escapeHtml(entry.food || '')}${qty}</div>
+            ${notes ? `<div class="muted" style="margin-top:4px; font-size:12px;">${escapeHtml(notes)}</div>` : ''}
+          `;
+
+          const cals = document.createElement('td');
+          cals.className = 'nowrap';
+          cals.innerHTML = entry.calories != null && entry.calories !== ''
+            ? `<span style="font-weight:900;">${escapeHtml(String(entry.calories))}</span><span class="muted"> kcal</span>`
+            : '<span class="muted">—</span>';
+
+          const actions = document.createElement('td');
+          actions.className = 'nowrap';
+          actions.innerHTML = `
+            <div class="inline-actions">
+              <button class="mini" type="button" data-action="edit" data-id="${entry.id}">Edit</button>
+              <button class="mini danger" type="button" data-action="delete" data-id="${entry.id}">Delete</button>
+            </div>
+          `;
+
+          tr.appendChild(when);
+          tr.appendChild(item);
+          tr.appendChild(cals);
+          tr.appendChild(actions);
+          el.tbody.appendChild(tr);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#039;');
+      }
+
+      function exportCsv() {
+        const rows = [
+          ['id', 'date', 'time', 'meal', 'food', 'amount', 'unit', 'calories', 'notes', 'createdAt', 'updatedAt']
+        ];
+        for (const e of entries.slice().reverse()) {
+          rows.push([
+            e.id,
+            e.date || '',
+            e.time || '',
+            e.meal || '',
+            e.food || '',
+            e.amount ?? '',
+            e.unit || '',
+            e.calories ?? '',
+            (e.notes || '').replaceAll('\n', ' '),
+            e.createdAt || '',
+            e.updatedAt || '',
+          ]);
+        }
+
+        const csv = rows
+          .map(r => r.map(v => {
+            const s = String(v);
+            return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+          }).join(','))
+          .join('\n');
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const stamp = new Date();
+        const name = `food-log_${stamp.getFullYear()}-${pad2(stamp.getMonth()+1)}-${pad2(stamp.getDate())}.csv`;
+        a.href = url;
+        a.download = name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast('CSV exported');
+      }
+
+      function init() {
+        load();
+
+        const today = todayISO();
+        el.date.value = today;
+        el.filterDate.value = today;
+
+        el.form.addEventListener('submit', (e) => {
+          e.preventDefault();
+
+          const date = el.date.value;
+          const food = el.food.value.trim();
+          if (!date || !food) {
+            toast('Please fill in date and food');
+            return;
+          }
+
+          const data = {
+            date,
+            time: el.time.value || undefined,
+            meal: el.meal.value || 'Other',
+            food,
+            amount: safeNumber(el.amount.value),
+            unit: el.unit.value.trim() || undefined,
+            calories: safeNumber(el.calories.value),
+            notes: el.notes.value.trim() || undefined,
+          };
+
+          upsertEntry(data);
+
+          // Keep the current day selected on the right
+          el.filterDate.value = date;
+
+          resetForm(true);
+          el.food.focus();
+          render();
+        });
+
+        el.resetBtn.addEventListener('click', () => {
+          resetForm(true);
+          toast('Form reset');
+        });
+
+        el.exportBtn.addEventListener('click', () => {
+          if (entries.length === 0) {
+            toast('Nothing to export');
+            return;
+          }
+          exportCsv();
+        });
+
+        el.clearAllBtn.addEventListener('click', () => {
+          if (entries.length === 0) {
+            toast('Nothing to clear');
+            return;
+          }
+          const ok = window.confirm('Clear ALL entries saved in this browser? This cannot be undone.');
+          if (!ok) return;
+          entries = [];
+          save();
+          resetForm(true);
+          toast('All entries cleared');
+          render();
+        });
+
+        for (const c of [el.filterDate, el.search, el.sort]) {
+          c.addEventListener('input', render);
+          c.addEventListener('change', render);
+        }
+
+        el.tbody.addEventListener('click', (e) => {
+          const target = e.target;
+          if (!(target instanceof HTMLElement)) return;
+          const action = target.getAttribute('data-action');
+          const idStr = target.getAttribute('data-id');
+          if (!action || !idStr) return;
+          const id = Number(idStr);
+
+          const entry = entries.find(en => en.id === id);
+          if (!entry) return;
+
+          if (action === 'delete') {
+            const ok = window.confirm('Delete this entry?');
+            if (!ok) return;
+            deleteEntry(id);
+            if (editingId === id) {
+              resetForm(true);
+            }
+            render();
+            return;
+          }
+
+          if (action === 'edit') {
+            setEditing(id);
+            el.date.value = entry.date || todayISO();
+            el.time.value = entry.time || '';
+            el.meal.value = entry.meal || 'Other';
+            el.food.value = entry.food || '';
+            el.amount.value = (entry.amount != null) ? String(entry.amount) : '';
+            el.unit.value = entry.unit || '';
+            el.calories.value = (entry.calories != null) ? String(entry.calories) : '';
+            el.notes.value = entry.notes || '';
+            toast('Editing entry');
+            el.food.focus();
+            return;
+          }
+        });
+
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
