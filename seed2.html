@@ -6,7 +6,15 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="theme-color" content="#8DA399">
-    <title>幸福種子句</title>
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="動物神諭卡">
+    <link rel="manifest" href="manifest-animal.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <title>動物神諭卡 - 新版本</title>
+    <!-- Google Fonts - Noto Serif SC for Chinese oracle card style -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -28,7 +36,6 @@
         }
     </script>
     <style>
-        /* Custom animations */
         .fade-in { animation: fadeIn 0.5s ease-out forwards; }
         .slide-up { animation: slideUp 0.4s ease-out forwards; }
         
@@ -42,40 +49,15 @@
             to { opacity: 1; transform: translateY(0); }
         }
         
-        @keyframes bounceIn {
-            0% {
-                transform: scale(0.3) translateY(-100px);
+        @keyframes fadeInUp {
+            from {
                 opacity: 0;
+                transform: translateY(20px);
             }
-            50% {
-                transform: scale(1.05) translateY(0);
-            }
-            70% {
-                transform: scale(0.9);
-            }
-            100% {
-                transform: scale(1);
+            to {
                 opacity: 1;
-            }
-        }
-        
-        @keyframes floatUp {
-            0% {
-                transform: translateY(30px);
-                opacity: 0;
-            }
-            100% {
                 transform: translateY(0);
-                opacity: 1;
             }
-        }
-        
-        .bounce-in {
-            animation: bounceIn 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-        }
-        
-        .float-up {
-            animation: floatUp 0.6s ease-out forwards;
         }
         
         .text-fade-in {
@@ -93,503 +75,665 @@
             animation: fadeInUp 0.6s ease-out 0.4s forwards;
         }
         
-        @keyframes fadeInUp {
-            from {
-                opacity: 0;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-        
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Fix scrolling */
+        .scroll-container {
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+        }
+        
+        .scroll-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .scroll-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: transparent;
+            border-radius: 4px;
+            transition: background 0.3s ease;
+        }
+        
+        .scroll-container:hover {
+            scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+        }
+        
+        .scroll-container:hover::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .draw-again-container {
+            transform: translateX(-50%);
+            left: 50%;
+            right: auto;
+            width: calc(100% - 32px);
+            max-width: calc(100% - 32px);
+            margin: 0 auto;
+        }
+        
+        /* Swipeable card carousel */
+        .card-carousel {
+            display: flex;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            gap: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+            height: 100%;
+        }
+        
+        .card-carousel::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .swipe-card {
+            flex: 0 0 100%;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            min-width: 100%;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 16px;
+        }
+        
+        .indicator-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #D1D5DB;
+            transition: all 0.3s ease;
+        }
+        
+        .indicator-dot.active {
+            background: #8DA399;
+            width: 24px;
+            border-radius: 4px;
+        }
+
+        .chinese-text {
+            font-family: 'Noto Serif SC', 'STSong', 'SimSun', '宋體', '新細明體', serif;
+            line-break: loose;
+            word-break: keep-all;
+            overflow-wrap: break-word;
+            hanging-punctuation: allow-end;
+            text-rendering: optimizeLegibility;
+            font-feature-settings: "kern" 1;
+            letter-spacing: 0.02em;
+        }
+        
+        /* 神諭卡專用中文字體樣式 */
+        .oracle-chinese {
+            font-family: 'Noto Serif SC', 'STSong', 'SimSun', '宋體', '新細明體', serif;
+            font-weight: 500;
+            letter-spacing: 0.03em;
+            line-height: 1.8;
+        }
     </style>
 </head>
 <body class="bg-gray-100 flex items-center justify-center min-h-screen font-sans text-charcoal">
     <div class="relative w-full max-w-[400px] h-[850px] bg-oatmeal shadow-2xl rounded-[40px] overflow-hidden">
         
         <!-- Home View -->
-        <div id="view-home" class="w-full h-full relative fade-in bg-oatmeal">
+        <div id="view-home" class="w-full h-full relative fade-in bg-oatmeal overflow-hidden flex flex-col">
+            <!-- Background Image -->
+            <div id="home-background-image" class="absolute inset-0 transition-opacity duration-500 z-0 overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-oatmeal/50 via-oatmeal/30 to-oatmeal/60 z-10"></div>
+                <img id="home-bg-img" src="" alt="" class="absolute inset-0 w-full h-full object-cover object-center opacity-60 blur-[2px] scale-110 transition-all duration-500" style="display: none;">
+            </div>
+            
             <!-- Top Navigation -->
             <div class="absolute top-16 right-6 z-40 flex gap-2">
-                <button onclick="switchView('view-journal')" class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600">
-                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                    </svg>
+                <button onclick="cycleLanguage()" id="lang-btn" class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors text-sm font-medium text-gray-700">
+                    中
                 </button>
             </div>
 
             <!-- Weekday -->
-            <p class="absolute top-[106px] left-[40px] text-[14px] uppercase tracking-[1.12px] text-black text-fade-in" id="home-weekday">
+            <p class="absolute top-[106px] left-[40px] text-[14px] uppercase tracking-[1.12px] text-black text-fade-in z-10" id="home-weekday">
                 星期四
             </p>
 
             <!-- Date -->
-            <p class="absolute top-[131px] left-[40px] text-[30px] font-bold text-black font-serif text-fade-in-delay-1" id="home-date">
+            <p class="absolute top-[131px] left-[40px] text-[30px] font-bold text-black font-sans text-fade-in-delay-1 z-10" id="home-date">
                 12月4日
             </p>
 
-            <!-- Decorative Separator with Diamond -->
-            <div class="absolute top-[190px] left-[50px] w-[300px] h-[18px] flex items-center justify-center text-fade-in-delay-1">
+            <!-- Decorative Separator -->
+            <div class="absolute top-[190px] left-[50px] w-[300px] h-[18px] flex items-center justify-center text-fade-in-delay-1 z-10">
                 <div class="flex-1 h-[1px] bg-gradient-to-r from-transparent to-gray-300"></div>
                 <div class="mx-2 w-2 h-2 transform rotate-45 bg-sage/50"></div>
                 <div class="flex-1 h-[1px] bg-gradient-to-l from-transparent to-gray-300"></div>
             </div>
 
-            <!-- Formula Hint -->
-            <div class="absolute top-[220px] left-[50px] w-[300px] text-fade-in-delay-2">
-                <p class="text-[18px] tracking-[-0.24px] leading-[28px] text-black font-serif mb-3">
-                    【功法內容 + 你想要的幸福 + 放光明】
-                </p>
-                <p class="text-[14px] text-gray-500 font-serif italic">
-                    種下幸福的種子，讓光明照亮每一天
-                </p>
-            </div>
-
-            <!-- Today's Seed Phrase Section -->
-            <p class="absolute top-[500px] left-[50px] text-[14px] text-gray-500 uppercase tracking-wider text-fade-in-delay-2">
-                今日種子句
+            <!-- Today's Card Section -->
+            <p class="absolute top-[220px] left-[50px] text-[14px] text-gray-500 uppercase tracking-wider text-fade-in-delay-2 z-10" id="home-today-label">
+                今天動物跟你說
             </p>
 
-            <p class="absolute top-[525px] left-[50px] w-[300px] text-[24px] font-bold tracking-[-0.24px] leading-[32px] text-black font-serif text-fade-in-delay-2" id="daily-seed">
-                願生命的金光大放光明，修補我的心脈，讓我重新與身體穩定地結合，感受生活的幸福。
+            <p class="absolute top-[250px] left-[50px] w-[300px] text-[20px] font-bold tracking-[-0.24px] leading-[32px] text-black oracle-chinese text-wrap text-fade-in-delay-2 z-10" id="daily-quote">
+                載入中...
             </p>
 
-            <!-- CTA Button at bottom -->
-            <div class="absolute bottom-20 left-1/2 transform -translate-x-1/2">
-                <button onclick="switchView('view-create')" class="relative flex items-center justify-center gap-2 w-[315px] h-[60px] bg-[#333] text-white text-[20px] font-semibold rounded-[20px] hover:bg-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl">
-                    <span class="text-[22px]">✨</span> <span>建立種子句</span>
+            <!-- Single CTA Button -->
+            <div class="absolute bottom-20 left-1/2 transform -translate-x-1/2 z-10">
+                <button onclick="switchView('view-cards')" class="relative flex items-center justify-center gap-2 w-[315px] h-[60px] bg-[#333] text-white text-[20px] font-semibold rounded-[20px] hover:bg-black transition-all hover:scale-[1.02] active:scale-[0.98] shadow-lg hover:shadow-xl">
+                    <span class="text-[22px]">🦋</span> <span>抽卡</span>
                 </button>
             </div>
         </div>
 
-        <!-- Create View -->
-        <div id="view-create" class="hidden w-full h-full bg-white flex-col relative z-20">
-            <div class="h-16 flex items-center justify-between px-6 border-b border-gray-50">
-                <div class="w-12"></div>
-                <h2 class="font-serif text-lg font-bold text-gray-800">建立種子句</h2>
+        <!-- Cards View -->
+        <div id="view-cards" class="hidden w-full h-full bg-oatmeal flex flex-col relative z-20">
+            <div class="h-16 flex items-center justify-between px-6 border-b border-gray-50 bg-white">
                 <button onclick="switchView('view-home')" class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
-                </button>
-            </div>
-
-            <div class="flex-1 overflow-y-auto no-scrollbar p-8">
-                <div class="slide-up" style="animation-delay: 0.2s;">
-                    <div class="bg-oatmeal p-6 rounded-3xl mb-6">
-                        <p class="text-sm text-gray-600 mb-4 font-serif">公式提示</p>
-                        <p class="text-lg font-bold text-black font-serif">【功法內容 + 你想要的幸福 + 放光明】</p>
-                    </div>
-
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2 font-serif">你想要的幸福</label>
-                        <input type="text" id="happiness-input" placeholder="例如：淨化磁場、療癒疾病、關係和諧..." class="w-full p-4 border-2 border-gray-200 rounded-2xl focus:border-sage focus:outline-none text-gray-700 font-sans text-base">
-                    </div>
-
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2 font-serif">主持人/主法者（可選）</label>
-                        <select id="presider-select" class="w-full p-4 border-2 border-gray-200 rounded-2xl focus:border-sage focus:outline-none text-gray-700 font-sans text-base bg-white">
-                            <option value="">不使用</option>
-                            <option value="觀世音菩薩">觀世音菩薩</option>
-                            <option value="藥師佛">藥師佛</option>
-                            <option value="地藏菩薩">地藏菩薩</option>
-                            <option value="準提佛母">準提佛母</option>
-                            <option value="百解大天尊">百解大天尊</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2 font-serif">功法內容（可選）</label>
-                        <select id="practice-select" class="w-full p-4 border-2 border-gray-200 rounded-2xl focus:border-sage focus:outline-none text-gray-700 font-sans text-base bg-white">
-                            <option value="">不使用</option>
-                            <option value="七彩大金光">七彩大金光</option>
-                            <option value="七彩金光愛與溫暖">七彩金光愛與溫暖</option>
-                            <option value="三昧真火">三昧真火</option>
-                            <option value="生命大金光">生命大金光</option>
-                            <option value="金甘露">金甘露</option>
-                            <option value="靈性伴侶">靈性伴侶</option>
-                            <option value="靈性家人">靈性家人</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2 font-serif">經典/咒語（可選）</label>
-                        <select id="mantra-select" class="w-full p-4 border-2 border-gray-200 rounded-2xl focus:border-sage focus:outline-none text-gray-700 font-sans text-base bg-white">
-                            <option value="">不使用</option>
-                            <option value="大悲神咒">大悲神咒</option>
-                            <option value="大隨求神咒">大隨求神咒</option>
-                            <option value="藥師神咒">藥師神咒</option>
-                            <option value="楞嚴神咒">楞嚴神咒</option>
-                            <option value="金剛經">金剛經</option>
-                            <option value="妙法蓮華經">妙法蓮華經</option>
-                        </select>
-                    </div>
-
-                    <div class="mb-6">
-                        <label class="block text-sm font-medium text-gray-700 mb-2 font-serif">力量增強（可選）</label>
-                        <select id="power-select" class="w-full p-4 border-2 border-gray-200 rounded-2xl focus:border-sage focus:outline-none text-gray-700 font-sans text-base bg-white">
-                            <option value="">標準</option>
-                            <option value="百千倍">百千倍</option>
-                            <option value="三界內外">三界內外</option>
-                            <option value="三界內外百千倍">三界內外百千倍</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-
-            <div class="p-6 bg-white slide-up" style="animation-delay: 0.3s;">
-                <button onclick="generateSeed()" class="w-full bg-charcoal text-white py-4 rounded-2xl font-medium shadow-lg hover:bg-black transition-colors flex items-center justify-center gap-2">
-                    <span>生成種子句</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- Result View -->
-        <div id="view-result" class="hidden w-full h-full bg-oatmeal flex-col items-center justify-center relative z-30 px-8 overflow-hidden">
-            <div class="w-full max-w-[300px]">
-                <div class="bg-white p-6 rounded-3xl shadow-xl mb-8 bounce-in">
-                    <p class="text-xs text-gray-500 mb-4 font-serif uppercase tracking-wider">你的幸福種子句</p>
-                    <p class="text-xl font-bold text-black font-serif leading-relaxed mb-6" id="result-text"></p>
-                    <div class="flex gap-3">
-                        <button onclick="copySeed()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 transition-colors text-sm">
-                            複製
-                        </button>
-                        <button onclick="saveToJournal()" class="flex-1 bg-charcoal text-white py-3 rounded-xl font-medium hover:bg-black transition-colors text-sm">
-                            記錄
-                        </button>
-                    </div>
-                </div>
-
-                <button onclick="switchView('view-home')" class="w-full h-[60px] bg-[#333] text-white text-[18px] font-semibold rounded-[20px] hover:bg-black transition-all hover:scale-105 active:scale-95 shadow-lg hover:shadow-xl float-up">
-                    返回首頁
-                </button>
-            </div>
-        </div>
-
-        <!-- Journal View -->
-        <div id="view-journal" class="hidden w-full h-full bg-oatmeal flex-col relative z-20">
-            <div class="h-16 flex items-center justify-between px-4 sm:px-6">
-                <button onclick="switchView('view-home')" class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-gray-600">
-                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
                         <polyline points="9 22 9 12 15 12 15 22"></polyline>
                     </svg>
                 </button>
-                <h2 class="font-serif text-base sm:text-lg font-bold text-gray-800">我的種子句</h2>
-                <div class="w-10 sm:w-12"></div>
-            </div>
-
-            <div class="flex-1 overflow-y-auto no-scrollbar px-4 sm:px-6 py-4 sm:py-6" id="entries-container">
-                <p class="text-center text-gray-400 mt-20 text-sm sm:text-base">尚無記錄<br>開始種下你的第一顆幸福種子 ✨</p>
-            </div>
-        </div>
-
-        <!-- Quick Create View -->
-        <div id="view-quick" class="hidden w-full h-full bg-white flex-col relative z-20">
-            <div class="h-16 flex items-center justify-between px-6 border-b border-gray-50">
-                <div class="w-12"></div>
-                <h2 class="font-serif text-lg font-bold text-gray-800">快速建立</h2>
-                <button onclick="switchView('view-home')" class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-gray-600">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                    </svg>
+                <h2 class="font-sans text-lg font-bold text-gray-800" id="cards-title">動物神諭卡</h2>
+                <button onclick="cycleLanguage()" id="lang-btn-cards" class="w-12 h-12 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center transition-colors text-sm font-medium text-gray-700">
+                    中
                 </button>
             </div>
 
-            <div class="flex-1 overflow-y-auto no-scrollbar p-8">
-                <div class="grid grid-cols-2 gap-4 mb-6">
-                    <button onclick="quickSeed('淨化磁場')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">✨</div>
-                        <div class="font-serif font-medium text-gray-800">淨化磁場</div>
-                    </button>
-                    <button onclick="quickSeed('療癒疾病')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">💊</div>
-                        <div class="font-serif font-medium text-gray-800">療癒疾病</div>
-                    </button>
-                    <button onclick="quickSeed('關係和諧')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">💕</div>
-                        <div class="font-serif font-medium text-gray-800">關係和諧</div>
-                    </button>
-                    <button onclick="quickSeed('改善睡眠')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">😴</div>
-                        <div class="font-serif font-medium text-gray-800">改善睡眠</div>
-                    </button>
-                    <button onclick="quickSeed('心情平靜')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">🧘</div>
-                        <div class="font-serif font-medium text-gray-800">心情平靜</div>
-                    </button>
-                    <button onclick="quickSeed('化解業力')" class="bg-oatmeal p-6 rounded-2xl text-center hover:bg-gray-100 transition-colors">
-                        <div class="text-3xl mb-2">🕉️</div>
-                        <div class="font-serif font-medium text-gray-800">化解業力</div>
-                    </button>
+            <div class="flex-1 relative overflow-hidden">
+                <div class="card-carousel" id="card-carousel">
+                    <!-- Cards will be generated by JavaScript -->
                 </div>
-
-                <div class="bg-oatmeal p-6 rounded-3xl mb-6">
-                    <p class="text-sm text-gray-600 mb-4 font-serif">今天的心情</p>
-                    <div class="flex gap-3">
-                        <button onclick="selectMood('😢', this)" class="flex-1 text-3xl p-4 rounded-xl bg-white hover:bg-gray-50 transition-colors">😢</button>
-                        <button onclick="selectMood('😐', this)" class="flex-1 text-3xl p-4 rounded-xl bg-white hover:bg-gray-50 transition-colors">😐</button>
-                        <button onclick="selectMood('🙂', this)" class="flex-1 text-3xl p-4 rounded-xl bg-white hover:bg-gray-50 transition-colors">🙂</button>
-                        <button onclick="selectMood('😊', this)" class="flex-1 text-3xl p-4 rounded-xl bg-white hover:bg-gray-50 transition-colors">😊</button>
-                        <button onclick="selectMood('😄', this)" class="flex-1 text-3xl p-4 rounded-xl bg-white hover:bg-gray-50 transition-colors">😄</button>
-                    </div>
+                
+                <div class="card-indicator" id="card-indicator">
+                    <!-- Indicators will be generated by JavaScript -->
                 </div>
-
-                <div id="quick-result-container" class="hidden">
-                    <div class="bg-white p-6 rounded-3xl shadow-lg mb-6">
-                        <p class="text-xs text-gray-500 mb-4 font-serif uppercase tracking-wider">你的幸福種子句</p>
-                        <p class="text-lg font-bold text-black font-serif leading-relaxed mb-6" id="quick-result-text"></p>
-                        <div class="flex gap-3">
-                            <button onclick="copyQuickSeed()" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium hover:bg-gray-200 transition-colors text-sm">
-                                複製
-                            </button>
-                            <button onclick="saveQuickToJournal()" class="flex-1 bg-charcoal text-white py-3 rounded-xl font-medium hover:bg-black transition-colors text-sm">
-                                記錄
-                            </button>
-                        </div>
-                    </div>
+                
+                <!-- Draw Again Button -->
+                <div class="absolute bottom-0 p-4 transition-transform duration-300 z-50 draw-again-container" id="draw-again-btn">
+                    <button 
+                        id="draw-again-button"
+                        onmousedown="event.stopPropagation(); if(selectedCardIndex !== null) startDrawCard(selectedCardIndex);" 
+                        onmouseup="event.stopPropagation(); endDrawCard()" 
+                        onmouseleave="event.stopPropagation(); endDrawCard()"
+                        ontouchstart="event.stopPropagation(); if(selectedCardIndex !== null) startDrawCard(selectedCardIndex);" 
+                        ontouchend="event.stopPropagation(); endDrawCard()"
+                        class="w-full bg-charcoal text-white py-3 rounded-2xl font-medium hover:bg-black transition-colors text-sm">
+                        <span id="draw-again-text">再抽一次</span>
+                    </button>
                 </div>
             </div>
         </div>
-
     </div>
 
     <script>
-        let currentSeed = '';
-        let currentMood = null;
-        let entries = JSON.parse(localStorage.getItem('seed-entries') || '[]');
+        let cards = [];
+        let currentCardIndex = 0;
+        let selectedCardIndex = null;
+        let currentLanguage = localStorage.getItem('animal-card-language') || 'zh';
+        let drawCardStartTime = null;
+        let drawCardTimer = null;
+        let lastDrawnIndex = null;
 
-        function switchView(viewId) {
-            document.getElementById('view-home').classList.add('hidden');
-            document.getElementById('view-create').classList.add('hidden');
-            document.getElementById('view-result').classList.add('hidden');
-            document.getElementById('view-journal').classList.add('hidden');
-            document.getElementById('view-quick').classList.add('hidden');
-
-            const target = document.getElementById(viewId);
-            target.classList.remove('hidden');
-            target.classList.add('flex');
-
-            if (viewId === 'view-journal') {
-                loadJournal();
-            } else if (viewId === 'view-home') {
-                updateHomeDate();
-                updateDailySeed();
+        // Translations
+        const translations = {
+            zh: {
+                todayOracle: '今天動物跟你說',
+                drawCard: '抽卡',
+                cardTitle: '動物神諭卡',
+                message: '訊息',
+                vetReminder: '獸醫提醒',
+                drawAgain: '再抽一次',
+                loading: '載入中...',
+                weekdays: ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'],
+                months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']
+            },
+            en: {
+                todayOracle: 'Today\'s Oracle',
+                drawCard: 'Draw Card',
+                cardTitle: 'Animal Oracle Cards',
+                message: 'Message',
+                vetReminder: 'Vet Reminder',
+                drawAgain: 'Draw Again',
+                loading: 'Loading...',
+                weekdays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+                months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+            },
+            ko: {
+                todayOracle: '오늘의 신탁',
+                drawCard: '카드 뽑기',
+                cardTitle: '동물 신탁 카드',
+                message: '메시지',
+                vetReminder: '수의사 알림',
+                drawAgain: '다시 뽑기',
+                loading: '로딩 중...',
+                weekdays: ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'],
+                months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월']
             }
+        };
+
+        // 三張新卡片的數據（使用哲學家語錄）
+        const newCards = [
+            {
+                number: 12,
+                quote: '我很帥，看我。',
+                theme: '展現',
+                energy: '魅力、自信、光芒',
+                philosopher: '奧斯卡·王爾德',
+                philosopherEn: 'Oscar Wilde',
+                quoteEn: '"To love oneself is the beginning of a lifelong romance."',
+                quoteZh: '「愛自己，是一段終身浪漫的開始。」',
+                modernInterpretation: '你的存在本身就是一種光采，請毫不保留地展現你的獨特。',
+                vetReminder: '自信、警覺的寵物通常是健康的。定期梳理、牙齒護理和健康檢查有助於維持牠們的外觀和健康。',
+                image: 'pictures/animal3/Wilde.png' // 王爾德風格 - 黑貓鏡子
+            },
+            {
+                number: 44,
+                quote: '你有對自己誠實嗎？',
+                theme: '誠實',
+                energy: '真實、勇氣、自我接納',
+                philosopher: '莎士比亞',
+                philosopherEn: 'Shakespeare',
+                quoteEn: '"To thine own self be true."',
+                quoteZh: '「你必須對你自己忠實。」',
+                modernInterpretation: '運氣來自心的亮度。當你對自己真誠時，錢也會跟著你，因為你發出了真實的頻率。',
+                vetReminder: '對自己誠實也意味著誠實面對寵物的需求。定期健康檢查、適當的醫療護理和關注寵物的行為變化是負責任的寵物主人的標誌。',
+                image: 'pictures/animal3/Shakespare.png' // 莎士比亞風格 - 火烈鳥寫作
+            },
+            {
+                number: 16,
+                quote: '我不是胖，我是豐盛。',
+                theme: '圓滿',
+                energy: '自信、接納、豐盛',
+                philosopher: '斯賓諾莎',
+                philosopherEn: 'Baruch Spinoza',
+                quoteEn: '"Joy is the transition of man from a less to a greater perfection."',
+                quoteZh: '「喜悅是人從較不完美到更完美狀態的轉變。」',
+                modernInterpretation: '容貌焦慮是沒有必要的。身體不是問題，是你如何看待它。',
+                vetReminder: '寵物肥胖可能導致嚴重的健康問題。監測體重、提供均衡營養並確保規律運動。諮詢獸醫制定體重管理計劃。',
+                image: 'pictures/animal3/Spinoza.png' // 斯賓諾莎風格 - 豐盛貓咪
+            }
+        ];
+
+        function cycleLanguage() {
+            const languages = ['zh', 'en', 'ko'];
+            const currentIndex = languages.indexOf(currentLanguage);
+            const nextIndex = (currentIndex + 1) % languages.length;
+            const nextLang = languages[nextIndex];
+            switchLanguage(nextLang);
+        }
+
+        function switchLanguage(lang) {
+            currentLanguage = lang;
+            localStorage.setItem('animal-card-language', lang);
+            
+            const langLabels = { zh: '中', en: 'EN', ko: '한' };
+            const langBtn = document.getElementById('lang-btn');
+            if (langBtn) langBtn.textContent = langLabels[lang];
+            const langBtnCards = document.getElementById('lang-btn-cards');
+            if (langBtnCards) langBtnCards.textContent = langLabels[lang];
+            
+            updateUI();
+            updateHomeDate();
+            const drawAgainText = document.getElementById('draw-again-text');
+            if (drawAgainText) {
+                const t = translations[currentLanguage];
+                drawAgainText.textContent = t.drawAgain;
+            }
+            if (cards.length > 0) {
+                updateDailyCard();
+                renderCards();
+            }
+        }
+
+        function updateUI() {
+            const t = translations[currentLanguage];
+            const homeTodayLabel = document.getElementById('home-today-label');
+            if (homeTodayLabel) homeTodayLabel.textContent = t.todayOracle;
+            const drawCardBtn = document.querySelector('button[onclick="switchView(\'view-cards\')"] span:last-child');
+            if (drawCardBtn) drawCardBtn.textContent = t.drawCard;
+            const cardsTitle = document.getElementById('cards-title');
+            if (cardsTitle) cardsTitle.textContent = t.cardTitle;
+        }
+
+        function getCardText(card, field) {
+            // 簡化版本：直接返回卡片數據
+            return card[field] || '';
         }
 
         function updateHomeDate() {
             const now = new Date();
-            const weekdays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-            const weekday = weekdays[now.getDay()];
-            const month = now.getMonth() + 1;
+            const t = translations[currentLanguage];
+            const weekday = t.weekdays[now.getDay()];
+            const month = now.getMonth();
             const day = now.getDate();
-
             document.getElementById('home-weekday').textContent = weekday;
-            document.getElementById('home-date').textContent = `${month}月${day}日`;
+            document.getElementById('home-date').textContent = `${t.months[month]}${day}${currentLanguage === 'en' ? '' : currentLanguage === 'ko' ? '일' : '日'}`;
         }
 
-        function updateDailySeed() {
-            const dailySeeds = [
-                '願生命的金光大放光明，修補我的心脈，讓我重新與身體穩定地結合，感受生活的幸福。',
-                '請觀世音菩薩，藥師神咒，助我淨化磁場，三界內外，百千倍，放光明。',
-                '請七彩大金光，靈脈清理，三界內外，百千倍，放光明，修補我的心脈，讓我重新與身體穩定地結合。',
-                '請本元神，大金光，超級快，百千倍，放光明，為我修復潛意識，恢復我本來面目。'
-            ];
-            const today = new Date();
-            const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
-            const seed = dailySeeds[dayOfYear % dailySeeds.length];
-            document.getElementById('daily-seed').textContent = seed;
-        }
-
-        function generateSeed() {
-            const happiness = document.getElementById('happiness-input').value.trim();
-            if (!happiness) {
-                alert('請輸入你想要的幸福');
+        function updateDailyCard() {
+            if (cards.length === 0) {
+                const t = translations[currentLanguage];
+                document.getElementById('daily-quote').textContent = t.loading;
                 return;
             }
-
-            const presider = document.getElementById('presider-select').value;
-            const practice = document.getElementById('practice-select').value;
-            const mantra = document.getElementById('mantra-select').value;
-            const power = document.getElementById('power-select').value;
-
-            let components = ['∞'];
             
-            if (presider) {
-                components.push(`請${presider}`);
+            let cardIndex;
+            if (selectedCardIndex !== null && selectedCardIndex >= 0 && selectedCardIndex < cards.length) {
+                cardIndex = selectedCardIndex;
+            } else {
+                const today = new Date();
+                const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 1000 / 60 / 60 / 24);
+                cardIndex = dayOfYear % cards.length;
+                selectedCardIndex = cardIndex;
             }
             
-            if (mantra) {
-                components.push(mantra);
-            }
-            
-            if (practice) {
-                components.push(practice);
-            }
-            
-            components.push(`助我${happiness}`);
-            
-            if (power) {
-                components.push(power);
-            }
-            
-            components.push('放光明');
-
-            currentSeed = components.join('，');
-            document.getElementById('result-text').textContent = currentSeed;
-            switchView('view-result');
+            const card = cards[cardIndex];
+            document.getElementById('daily-quote').textContent = getCardText(card, 'quote');
+            updateHomeBackground(card.image);
         }
 
-        function quickSeed(happiness) {
-            const presiders = ['觀世音菩薩', '藥師佛', '地藏菩薩'];
-            const practices = ['七彩大金光', '生命大金光', '金甘露'];
-            const mantras = ['大悲神咒', '藥師神咒', '楞嚴神咒'];
+        function updateHomeBackground(imagePath) {
+            const bgImg = document.getElementById('home-bg-img');
+            if (!bgImg) return;
             
-            const presider = Math.random() > 0.5 ? presiders[Math.floor(Math.random() * presiders.length)] : '';
-            const practice = Math.random() > 0.5 ? practices[Math.floor(Math.random() * practices.length)] : '';
-            const mantra = Math.random() > 0.5 ? mantras[Math.floor(Math.random() * mantras.length)] : '';
-            const power = Math.random() > 0.6 ? '三界內外百千倍' : '';
-
-            let components = ['∞'];
-            
-            if (presider) {
-                components.push(`請${presider}`);
-            }
-            
-            if (mantra) {
-                components.push(mantra);
-            }
-            
-            if (practice) {
-                components.push(practice);
-            }
-            
-            components.push(`助我${happiness}`);
-            
-            if (power) {
-                components.push(power);
-            }
-            
-            components.push('放光明');
-
-            currentSeed = components.join('，');
-            document.getElementById('quick-result-text').textContent = currentSeed;
-            document.getElementById('quick-result-container').classList.remove('hidden');
-            document.getElementById('quick-result-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-
-        function selectMood(mood, element) {
-            document.querySelectorAll('#view-quick button[onclick^="selectMood"]').forEach(btn => {
-                btn.classList.remove('bg-sage', 'text-white');
-                btn.classList.add('bg-white');
-            });
-            element.classList.remove('bg-white');
-            element.classList.add('bg-sage', 'text-white');
-            currentMood = mood;
-        }
-
-        function copySeed() {
-            navigator.clipboard.writeText(currentSeed).then(() => {
-                const btn = event.target;
-                const original = btn.textContent;
-                btn.textContent = '已複製！';
+            if (imagePath) {
+                bgImg.style.opacity = '0';
                 setTimeout(() => {
-                    btn.textContent = original;
-                }, 2000);
-            });
-        }
-
-        function copyQuickSeed() {
-            copySeed();
-        }
-
-        function saveToJournal() {
-            if (!currentSeed) return;
-            
-            const entry = {
-                id: Date.now(),
-                date: new Date().toISOString(),
-                seed: currentSeed,
-                mood: currentMood
-            };
-            
-            entries.unshift(entry);
-            localStorage.setItem('seed-entries', JSON.stringify(entries));
-            
-            const btn = event.target;
-            const original = btn.textContent;
-            btn.textContent = '✓ 已記錄';
-            setTimeout(() => {
-                btn.textContent = original;
-                switchView('view-home');
-            }, 1500);
-        }
-
-        function saveQuickToJournal() {
-            saveToJournal();
-            document.getElementById('quick-result-container').classList.add('hidden');
-            document.querySelectorAll('#view-quick button[onclick^="selectMood"]').forEach(btn => {
-                btn.classList.remove('bg-sage', 'text-white');
-                btn.classList.add('bg-white');
-            });
-            currentMood = null;
-        }
-
-        function loadJournal() {
-            const container = document.getElementById('entries-container');
-            
-            if (entries.length === 0) {
-                container.innerHTML = '<p class="text-center text-gray-400 mt-20 text-sm sm:text-base">尚無記錄<br>開始種下你的第一顆幸福種子 ✨</p>';
-                return;
+                    bgImg.src = imagePath;
+                    bgImg.style.display = 'block';
+                    setTimeout(() => {
+                        bgImg.style.opacity = '0.6';
+                    }, 50);
+                }, 250);
             }
+        }
+
+        function renderCards() {
+            const carousel = document.getElementById('card-carousel');
+            const indicator = document.getElementById('card-indicator');
             
-            container.innerHTML = '';
+            if (!carousel) return;
             
-            entries.forEach((entry, index) => {
-                const date = new Date(entry.date);
-                const dateStr = date.toLocaleDateString('zh-TW', {
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
+            carousel.innerHTML = '';
+            indicator.innerHTML = '';
+            
+            const t = translations[currentLanguage];
+            
+            cards.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'swipe-card bg-white overflow-hidden relative';
                 
-                const entryEl = document.createElement('div');
-                entryEl.className = 'mb-4 sm:mb-6 slide-up p-4 bg-white rounded-2xl shadow-sm';
-                entryEl.style.animationDelay = `${index * 0.1}s`;
+                const cardQuote = getCardText(card, 'quote');
+                const cardTheme = getCardText(card, 'theme');
+                const cardEnergy = getCardText(card, 'energy');
+                const cardPhilosopher = card.philosopher || '';
+                const cardPhilosopherEn = card.philosopherEn || '';
+                const cardQuoteEn = card.quoteEn || '';
+                const cardQuoteZh = card.quoteZh || '';
+                const cardModernInterpretation = card.modernInterpretation || '';
+                const cardVetReminder = getCardText(card, 'vetReminder');
                 
-                entryEl.innerHTML = `
-                    <div class="flex justify-between items-start mb-2">
-                        <p class="text-xs text-gray-500">${dateStr}</p>
-                        ${entry.mood ? `<div class="text-xl">${entry.mood}</div>` : ''}
+                cardEl.innerHTML = `
+                    <div class="w-full h-3/5 relative">
+                        <img src="${card.image}" alt="Card ${card.number}" class="w-full h-full object-cover" 
+                             onerror="console.error('Image load error:', '${card.image}'); this.onerror=null; this.src='pictures/animal3/Wilde.png';"
+                             loading="lazy">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent"></div>
+                        <div class="absolute bottom-6 left-6 right-6">
+                            <p class="text-2xl text-white oracle-chinese leading-relaxed text-wrap">${cardQuote}</p>
+                        </div>
                     </div>
-                    <p class="text-gray-800 font-serif leading-relaxed text-sm">${entry.seed}</p>
+                    <div class="flex-1 flex flex-col p-6 bg-white overflow-y-auto scroll-container pb-24" id="card-scroll-${index}">
+                        <div>
+                            <!-- Theme and Energy Section -->
+                            <div class="mb-8">
+                                <h3 class="text-2xl font-bold text-gray-900 mb-2 oracle-chinese">${cardTheme}</h3>
+                                <p class="text-sm text-gray-500 font-sans">${cardEnergy}</p>
+                            </div>
+                            
+                            <!-- Core Philosopher Quote - Main Content -->
+                            <div class="mb-6">
+                                <div class="bg-gradient-to-br from-sage/5 via-oatmeal/40 to-white rounded-2xl p-6 border-l-4 border-sage shadow-sm">
+                                    ${currentLanguage === 'zh' ? (cardQuoteZh ? `
+                                    <div class="text-xl text-gray-900 leading-relaxed oracle-chinese mb-4">
+                                        ${cardQuoteZh}
+                                    </div>
+                                    ` : '') : ''}
+                                    ${currentLanguage === 'en' ? (cardQuoteEn ? `
+                                    <div class="text-xl text-gray-900 leading-relaxed font-serif italic mb-4" style="font-weight: 500;">
+                                        ${cardQuoteEn}
+                                    </div>
+                                    ` : '') : ''}
+                                    ${currentLanguage === 'ko' ? (cardQuoteZh ? `
+                                    <div class="text-xl text-gray-900 leading-relaxed font-sans mb-4" style="font-weight: 500;">
+                                        ${cardQuoteZh}
+                                    </div>
+                                    ` : '') : ''}
+                                    
+                                    <!-- Philosopher Section - Below Quote -->
+                                    ${cardPhilosopher ? `
+                                    <div class="flex items-center gap-3 pt-4 border-t border-gray-200">
+                                        <div class="w-8 h-8 rounded-full bg-sage/10 flex items-center justify-center flex-shrink-0">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-sage">
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                                <circle cx="9" cy="7" r="4"></circle>
+                                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                                            </svg>
+                                        </div>
+                                        <div>
+                                            ${currentLanguage === 'zh' ? `
+                                            <p class="text-sm font-semibold text-sage oracle-chinese">${cardPhilosopher}</p>
+                                            ` : ''}
+                                            ${currentLanguage === 'en' ? `
+                                            <p class="text-sm font-semibold text-sage">${cardPhilosopherEn || cardPhilosopher}</p>
+                                            ` : ''}
+                                            ${currentLanguage === 'ko' ? `
+                                            <p class="text-sm font-semibold text-sage oracle-chinese">${cardPhilosopher}</p>
+                                            ` : ''}
+                                        </div>
+                                    </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            
+                            <!-- Modern Interpretation / Action Reminder -->
+                            ${cardModernInterpretation ? `
+                            <div class="mb-6 pl-4 border-l-2 border-gray-200">
+                                <p class="text-xs text-gray-500 uppercase tracking-wider mb-2 font-sans">現代解讀</p>
+                                <p class="text-sm text-gray-600 leading-relaxed oracle-chinese">
+                                    ${cardModernInterpretation}
+                                </p>
+                            </div>
+                            ` : ''}
+                            
+                            ${cardVetReminder ? `
+                            <div class="mb-2 mt-6 pt-6 border-t border-gray-200">
+                                <h4 class="text-xs text-gray-500 uppercase tracking-wider mb-2 font-sans">${t.vetReminder}</h4>
+                                <div class="text-sm text-gray-600 leading-relaxed font-sans whitespace-pre-line" style="white-space: pre-line !important;">${cardVetReminder}</div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
                 `;
                 
-                container.appendChild(entryEl);
+                carousel.appendChild(cardEl);
+                
+                const dot = document.createElement('div');
+                dot.className = 'indicator-dot' + (index === 0 ? ' active' : '');
+                indicator.appendChild(dot);
             });
+            
+            initCardCarousel();
         }
 
-        // Add quick access button to home
-        document.addEventListener('DOMContentLoaded', function() {
-            updateHomeDate();
-            updateDailySeed();
+        function initCardCarousel() {
+            const carousel = document.getElementById('card-carousel');
+            const indicator = document.getElementById('card-indicator');
+            if (!carousel || !indicator) return;
             
-            // Add quick button to home view
-            const homeView = document.getElementById('view-home');
-            const quickBtn = document.createElement('button');
-            quickBtn.className = 'absolute bottom-32 left-1/2 transform -translate-x-1/2 w-[315px] h-[50px] bg-white text-charcoal text-[16px] font-medium rounded-[20px] hover:bg-gray-50 transition-all hover:scale-[1.02] active:scale-[0.98] shadow-md border border-gray-200';
-            quickBtn.innerHTML = '⚡ 快速建立';
-            quickBtn.onclick = () => switchView('view-quick');
-            homeView.appendChild(quickBtn);
+            if (selectedCardIndex !== null && selectedCardIndex >= 0 && selectedCardIndex < cards.length) {
+                const cardWidth = carousel.querySelector('.swipe-card')?.offsetWidth || 0;
+                carousel.scrollLeft = selectedCardIndex * cardWidth;
+            }
+            
+            let scrollTimeout;
+            carousel.addEventListener('scroll', () => {
+                clearTimeout(scrollTimeout);
+                scrollTimeout = setTimeout(() => {
+                    const scrollLeft = carousel.scrollLeft;
+                    const cardWidth = carousel.querySelector('.swipe-card')?.offsetWidth || 0;
+                    const currentIndex = Math.round(scrollLeft / cardWidth);
+                    selectedCardIndex = currentIndex;
+                    
+                    indicator.querySelectorAll('.indicator-dot').forEach((dot, index) => {
+                        if (index === currentIndex) {
+                            dot.classList.add('active');
+                        } else {
+                            dot.classList.remove('active');
+                        }
+                    });
+                    
+                    syncCardToHome(currentIndex);
+                }, 100);
+            });
+        }
+        
+        function syncCardToHome(cardIndex) {
+            if (cardIndex >= 0 && cardIndex < cards.length) {
+                selectedCardIndex = cardIndex;
+                const card = cards[cardIndex];
+                const homeView = document.getElementById('view-home');
+                if (homeView && !homeView.classList.contains('hidden')) {
+                    document.getElementById('daily-quote').textContent = getCardText(card, 'quote');
+                    updateHomeBackground(card.image);
+                }
+            }
+        }
+
+        function startDrawCard(currentIndex) {
+            if (cards.length === 0) return;
+            drawCardStartTime = Date.now();
+        }
+
+        function endDrawCard() {
+            if (drawCardStartTime === null) return;
+            
+            const holdTime = Date.now() - drawCardStartTime;
+            clearInterval(drawCardTimer);
+            drawCardTimer = null;
+            
+            let nextIndex;
+            do {
+                nextIndex = Math.floor(Math.random() * cards.length);
+            } while (
+                (nextIndex === selectedCardIndex || nextIndex === lastDrawnIndex) && 
+                cards.length > 2
+            );
+            
+            if (cards.length === 2 && nextIndex === selectedCardIndex) {
+                nextIndex = (nextIndex + 1) % cards.length;
+            }
+            
+            const currentIndex = selectedCardIndex || 0;
+            let cardsToMove = (nextIndex - currentIndex + cards.length) % cards.length;
+            if (cardsToMove === 0) {
+                cardsToMove = 1;
+            }
+            
+            drawCard(currentIndex, cardsToMove, nextIndex);
+            drawCardStartTime = null;
+        }
+
+        function drawCard(startIndex, cardsToMove, targetIndex = null) {
+            if (cards.length === 0) return;
+            
+            const carousel = document.getElementById('card-carousel');
+            if (!carousel) return;
+            
+            let nextIndex = targetIndex !== null ? targetIndex : (startIndex + cardsToMove) % cards.length;
+            nextIndex = nextIndex % cards.length;
+            lastDrawnIndex = nextIndex;
+            selectedCardIndex = nextIndex;
+            
+            const indicator = document.getElementById('card-indicator');
+            if (indicator) {
+                indicator.querySelectorAll('.indicator-dot').forEach((dot, index) => {
+                    if (index === nextIndex) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                });
+            }
+            
+            syncCardToHome(nextIndex);
+            
+            const cardWidth = carousel.querySelector('.swipe-card')?.offsetWidth || 0;
+            const targetScroll = nextIndex * cardWidth;
+            const startScroll = carousel.scrollLeft;
+            const distance = targetScroll - startScroll;
+            const duration = Math.min(400, 150 + cardsToMove * 50);
+            const startTime = performance.now();
+            
+            function animateScroll(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                carousel.scrollLeft = startScroll + distance * easeOut;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateScroll);
+                }
+            }
+            
+            requestAnimationFrame(animateScroll);
+        }
+
+        function switchView(viewId) {
+            document.getElementById('view-home').classList.add('hidden');
+            document.getElementById('view-cards').classList.add('hidden');
+
+            const target = document.getElementById(viewId);
+            target.classList.remove('hidden');
+            
+            if (viewId === 'view-cards') {
+                initCardCarousel();
+            } else if (viewId === 'view-home') {
+                updateUI();
+                updateDailyCard();
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // 使用三張新卡片
+            cards = newCards;
+            
+            const langLabels = { zh: '中', en: 'EN', ko: '한' };
+            const langBtn = document.getElementById('lang-btn');
+            if (langBtn) langBtn.textContent = langLabels[currentLanguage];
+            const langBtnCards = document.getElementById('lang-btn-cards');
+            if (langBtnCards) langBtnCards.textContent = langLabels[currentLanguage];
+            
+            updateHomeDate();
+            updateDailyCard();
+            renderCards();
         });
     </script>
 </body>
